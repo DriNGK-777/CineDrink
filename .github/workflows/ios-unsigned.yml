@@ -10,7 +10,7 @@ on:
         options:
           - Release
           - Debug
-        default: Release
+        default: Debug
   push:
     branches:
       - main
@@ -35,10 +35,10 @@ jobs:
     timeout-minutes: 90
     env:
       GRADLE_OPTS: -Dfile.encoding=UTF-8
-      IOS_CONFIGURATION: ${{ inputs.configuration || 'Release' }}
+      IOS_CONFIGURATION: ${{ inputs.configuration || 'Debug' }}
       KOTLIN_DAEMON_JVMARGS: -Xmx2048M
       NUVIO_GRADLE_JVMARGS: -Xmx4608M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M
-      NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx4608M
+      NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx8192M
       LOCAL_PROPERTIES_BASE64: ${{ secrets.LOCAL_PROPERTIES_BASE64 }}
 
     steps:
