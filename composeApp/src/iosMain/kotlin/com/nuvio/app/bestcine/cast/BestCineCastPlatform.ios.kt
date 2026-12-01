@@ -70,6 +70,7 @@ import platform.posix.POLLOUT
 import platform.posix.SOCK_DGRAM
 import platform.posix.SOCK_STREAM
 import platform.posix.SOL_SOCKET
+import platform.posix.SO_BROADCAST
 import platform.posix.SO_ERROR
 import platform.posix.SO_KEEPALIVE
 import platform.posix.SO_NOSIGPIPE
@@ -173,6 +174,9 @@ internal actual fun BestCineCastModalContainer(
 @OptIn(ExperimentalForeignApi::class)
 internal actual object BestCineCastPlatform {
     actual val supportsSystemScreenCastShortcut: Boolean = false
+
+    actual val networkDiagnostic: String?
+        get() = BestCineIosLanBridge.wifiLanIpv4()?.let { "Wi-Fi: $it" }
 
     actual val isBatteryOptimizationRestricting: Boolean = false
 
@@ -336,6 +340,7 @@ internal actual object BestCineCastPlatform {
                 one.value = 1
                 setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, one.ptr, sizeOf<IntVar>().convert())
                 setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, one.ptr, sizeOf<IntVar>().convert())
+                setsockopt(fd, SOL_SOCKET, SO_BROADCAST, one.ptr, sizeOf<IntVar>().convert())
 
                 // Amarra o socket UDP ao IPv4 da interface Wi-Fi (en0) para garantir
                 // que pacotes SSDP nunca saiam pelo 4G/5G ou túnel VPN.
@@ -401,6 +406,37 @@ internal actual object BestCineCastPlatform {
                         }
                     }
                     drainIncoming(0)
+                }
+
+                // 1b) Broadcast limitado (255.255.255.255) e broadcast da sub-rede.
+                // Nao depende do entitlement de multicast e encontra TVs que ignoram
+                // M-SEARCH unicast mas respondem ao broadcast SSDP.
+                val broadcastPayloads = BestCineCastDiscoveryHelpers.buildSsdpMSearchPayloads(
+                    targets = BestCineCastDiscoveryHelpers.SSDP_SEARCH_TARGETS,
+                    hostHeader = "255.255.255.255:1900",
+                    mxSeconds = 2,
+                ).map { it.encodeToByteArray() }
+                val broadcastAddresses = buildList {
+                    add(0xFFFFFFFFu)
+                    if (subnetPrefix != null) {
+                        parseIpv4ToNetworkOrder("$subnetPrefix.255")?.let(::add)
+                    }
+                }
+                for (broadcastAddress in broadcastAddresses.distinct()) {
+                    dest.sin_addr.s_addr = broadcastAddress
+                    broadcastPayloads.forEach { msg ->
+                        msg.usePinned { pinned ->
+                            sendto(
+                                fd,
+                                pinned.addressOf(0),
+                                msg.size.convert(),
+                                0,
+                                dest.ptr.reinterpret(),
+                                sizeOf<sockaddr_in>().convert(),
+                            )
+                        }
+                    }
+                    drainIncoming(15)
                 }
 
                 // 2) Unicast prioritario para TVs conhecidas / descobertas via Bonjour

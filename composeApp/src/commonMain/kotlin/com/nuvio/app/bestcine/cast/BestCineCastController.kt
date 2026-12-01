@@ -139,7 +139,9 @@ object BestCineCastController {
                         isScanning = false,
                         devices = resolved,
                         statusMessage = if (resolved.isEmpty()) {
-                            "Nenhuma Smart TV DLNA encontrada neste Wi-Fi."
+                            val diagnostic = BestCineCastPlatform.networkDiagnostic
+                            "Nenhuma Smart TV DLNA encontrada neste Wi-Fi." +
+                                if (diagnostic.isNullOrBlank()) "" else " $diagnostic."
                         } else {
                             null
                         },

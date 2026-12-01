@@ -105,6 +105,7 @@ internal actual fun BestCineCastModalContainer(
 
 internal actual object BestCineCastPlatform {
     actual val supportsSystemScreenCastShortcut: Boolean = false
+    actual val networkDiagnostic: String? = null
 
     actual val isBatteryOptimizationRestricting: Boolean = false
 

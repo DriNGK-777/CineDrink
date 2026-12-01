@@ -54,6 +54,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Close
@@ -118,6 +119,7 @@ import com.nuvio.app.bestcine.cast.BestCineCastDialog
 import com.nuvio.app.bestcine.cast.BestCineCastMedia
 import com.nuvio.app.bestcine.cast.BestCineCastPlayerLockOverlay
 import com.nuvio.app.isDesktop
+import com.nuvio.app.isIos
 import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.PlatformBackHandler
@@ -171,10 +173,12 @@ internal fun BestCineTvScreen(
     modifier: Modifier = Modifier,
     topChromePadding: Dp? = null,
     onPlayFullscreen: (PlayerLaunch) -> Unit,
+    onOpenAddons: () -> Unit = {},
 ) {
     val uiState by BestCineTvRepository.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val tokens = MaterialTheme.nuvio
+    var showWifiTvSearchDialog by remember { mutableStateOf(false) }
     val isInPip = rememberIsInPictureInPicture()
     val isFullscreen = (uiState.isFullscreen || (!isDesktop && isInPip)) &&
         uiState.activeChannel != null &&
@@ -416,6 +420,40 @@ internal fun BestCineTvScreen(
     ) {
         val isCompactMobile = maxWidth < 680.dp
 
+        // No iOS, abre automaticamente o primeiro canal no mini-player ao entrar na aba TV.
+        // Assim a mini tela aparece antes de escolher o canal, como na versao de PC.
+        // Nao reabre depois que o usuario fecha o player manualmente.
+        var hasAutoPreviewed by remember { mutableStateOf(false) }
+        val latestChannels by rememberUpdatedState(uiState.channels)
+        LaunchedEffect(
+            isSelectedTab,
+            isDesktop,
+            isFullscreen,
+            uiState.channels.size,
+            uiState.activeChannel?.id,
+            uiState.isLoadingCatalog,
+            uiState.catalogError,
+            uiState.openingChannelId,
+        ) {
+            if (
+                isSelectedTab &&
+                !isDesktop &&
+                !isFullscreen &&
+                !hasAutoPreviewed &&
+                uiState.activeChannel == null &&
+                latestChannels.isNotEmpty() &&
+                !uiState.isLoadingCatalog &&
+                uiState.catalogError == null &&
+                uiState.openingChannelId == null
+            ) {
+                hasAutoPreviewed = true
+                delay(900L)
+                if (BestCineTvRepository.uiState.value.activeChannel == null) {
+                    BestCineTvRepository.openChannelEmbedded(latestChannels.first())
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -511,11 +549,13 @@ internal fun BestCineTvScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = if (filteredChannels.size == 1) {
-                                        "1 canal disponível"
-                                    } else {
-                                        "${filteredChannels.size} canais disponíveis"
-                                    },
+                                    text = (
+                                        if (filteredChannels.size == 1) {
+                                            "1 canal disponível"
+                                        } else {
+                                            "${filteredChannels.size} canais disponíveis"
+                                        }
+                                        ) + if (isIos) " • TV iOS" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = tokens.colors.textMuted,
                                 )
@@ -563,6 +603,26 @@ internal fun BestCineTvScreen(
                                 if (!isCompactMobile) {
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Atualizar", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+
+                            Button(
+                                onClick = { showWifiTvSearchDialog = true },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BestCineBranding.PrimaryBlue.copy(alpha = 0.22f),
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Cast,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                if (!isCompactMobile) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Buscar TV no Wi-Fi", style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -712,6 +772,22 @@ internal fun BestCineTvScreen(
                             ) {
                                 Text("Tentar novamente")
                             }
+                            Button(
+                                onClick = onOpenAddons,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White.copy(alpha = 0.12f),
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Abrir Add-ons")
+                            }
                         }
                     }
                 }
@@ -846,6 +922,12 @@ internal fun BestCineTvScreen(
             }
             }
         }
+
+        BestCineCastDialog(
+            visible = showWifiTvSearchDialog,
+            media = null,
+            onDismiss = { showWifiTvSearchDialog = false },
+        )
     }
 }
 
@@ -1812,6 +1894,80 @@ private fun BestCineTvSplitPlayerLayout(
                     }
                 }
 
+                if (isCompactMobile && !isFullscreen) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "Mini player • toque em um canal para trocar",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = tokens.colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(channels, key = { it.id }) { channel ->
+                                val isActiveChannel = channel.id == activeChannel.id
+                                Surface(
+                                    onClick = {
+                                        if (!isActiveChannel && openingChannelId == null) {
+                                            onSelectChannel(channel)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isActiveChannel) {
+                                        BestCineBranding.PrimaryBlue.copy(alpha = 0.26f)
+                                    } else {
+                                        Color.White.copy(alpha = 0.05f)
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isActiveChannel) {
+                                            BestCineBranding.PrimaryBlueBright
+                                        } else {
+                                            Color.White.copy(alpha = 0.08f)
+                                        },
+                                    ),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (channel.logoUrl.isNullOrBlank()) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.LiveTv,
+                                                contentDescription = null,
+                                                tint = BestCineBranding.PrimaryBlueBright,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        } else {
+                                            AsyncImage(
+                                                model = channel.logoUrl,
+                                                contentDescription = channel.name,
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                        Text(
+                                            text = channel.name,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (isActiveChannel) Color.White else tokens.colors.textPrimary,
+                                            fontWeight = if (isActiveChannel) FontWeight.SemiBold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 AnimatedVisibility(
                     visible = !isFullscreen,
                     enter = fadeIn(tween(200)) + expandVertically(tween(220, easing = FastOutSlowInEasing)),
@@ -1865,6 +2021,21 @@ private fun BestCineTvSplitPlayerLayout(
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = BestCineBranding.PrimaryBlueBright,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(Color.White.copy(alpha = 0.10f))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        ) {
+                                            Text(
+                                                text = "MINI PLAYER",
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White.copy(alpha = 0.82f),
                                                 maxLines = 1,
                                                 softWrap = false,
                                             )

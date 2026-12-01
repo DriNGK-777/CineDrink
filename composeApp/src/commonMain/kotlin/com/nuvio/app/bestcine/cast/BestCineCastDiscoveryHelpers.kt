@@ -30,6 +30,13 @@ internal object BestCineCastDiscoveryHelpers {
         2869 to listOf("/upnphost/udhisapi.dll?content=uuid:0", "/description.xml"),
         8200 to listOf("/rootDesc.xml", "/description.xml"),
         55000 to listOf("/dmr/ddd.xml", "/description.xml"),
+        // Portas dinamicas usadas por TVs LG/Samsung/Sony/Philips em redes domésticas.
+        1317 to listOf("/description.xml", "/rootDesc.xml"),
+        1355 to listOf("/description.xml", "/rootDesc.xml"),
+        1688 to listOf("/description.xml", "/rootDesc.xml"),
+        9999 to listOf("/description.xml", "/rootDesc.xml", "/dmr.xml"),
+        49156 to listOf("/description.xml", "/rootDesc.xml"),
+        60606 to listOf("/description.xml", "/rootDesc.xml"),
     )
 
     val SMART_TV_EXTRA_TARGETED_PORTS: List<Pair<Int, List<String>>> = listOf(

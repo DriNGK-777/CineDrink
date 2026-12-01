@@ -328,7 +328,7 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
     var fallbackSystemImage: String {
         switch self {
         case .home: return "house.fill"
-        case .tv: return "tv.fill"
+        case .tv: return "tv"
         case .search: return "magnifyingglass"
         case .library: return "rectangle.stack.fill"
         case .settings: return "person.crop.circle.fill"

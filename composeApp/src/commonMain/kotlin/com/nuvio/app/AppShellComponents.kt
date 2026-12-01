@@ -272,6 +272,7 @@ internal fun AppTabHost(
                     modifier = contentModifier,
                     topChromePadding = state.topChromePadding,
                     onPlayFullscreen = { launch -> actions.onPlayTvChannel?.invoke(launch) },
+                    onOpenAddons = actions.onAddonsSettingsClick,
                 )
             }
 

@@ -53,7 +53,7 @@
 		</dict>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>O CineDrink acessa sua rede local para encontrar Smart TVs (DLNA) e servidores de mídia.</string>
+	<string>O CineDrink acessa sua rede local para encontrar Smart TVs (DLNA) e servidores de midia.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_googlecast._tcp</string>

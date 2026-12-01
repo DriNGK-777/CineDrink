@@ -5,6 +5,9 @@ import androidx.compose.runtime.Composable
 internal expect object BestCineCastPlatform {
     val supportsSystemScreenCastShortcut: Boolean
 
+    /** Texto curto para diagnóstico da interface de rede usada na busca de TVs. */
+    val networkDiagnostic: String?
+
     fun openSystemScreenCastSettings(): Boolean
 
     val isBatteryOptimizationRestricting: Boolean
