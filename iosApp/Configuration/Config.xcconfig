@@ -1,0 +1,6 @@
+#include? "Version.xcconfig"
+
+TEAM_ID=
+
+PRODUCT_NAME=CineDrink
+PRODUCT_BUNDLE_IDENTIFIER=com.cinedrink.app
