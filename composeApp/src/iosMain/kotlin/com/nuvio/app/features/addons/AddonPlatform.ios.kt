@@ -16,6 +16,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.isSuccess
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.network_empty_response_body
@@ -72,13 +73,28 @@ private fun parseEnabledStateLine(line: String): Pair<String, Boolean>? {
     return url to enabled
 }
 
-private val addonHttpClient = HttpClient(Darwin) {
+@Volatile
+private var addonHttpClient = buildAddonHttpClient()
+
+private fun buildAddonHttpClient(): HttpClient = HttpClient(Darwin) {
     install(HttpTimeout) {
         requestTimeoutMillis = 60_000
         connectTimeoutMillis = 60_000
         socketTimeoutMillis = 60_000
     }
     expectSuccess = false
+}
+
+/**
+ * Chamado pela ponte nativa Swift quando a rede muda (Wi-Fi <-> cellular).
+ * Recria o cliente Darwin para descartar conexoes antigas e revalidar addons.
+ */
+object BestCineIosNetworkBridge {
+    fun onNetworkPathChanged() {
+        val previous = addonHttpClient
+        addonHttpClient = buildAddonHttpClient()
+        runCatching { previous.close() }
+    }
 }
 
 actual suspend fun httpGetText(url: String): String =

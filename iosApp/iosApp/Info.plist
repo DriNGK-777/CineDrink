@@ -54,6 +54,17 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>O CineDrink acessa sua rede local para encontrar Smart TVs (DLNA) e servidores de mídia.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_googlecast._tcp</string>
+		<string>_airplay._tcp</string>
+		<string>_dial._tcp</string>
+		<string>_samsungmsf._tcp</string>
+		<string>_lg_smart_tv._tcp</string>
+		<string>_upnp._tcp</string>
+		<string>_mediarenderer._tcp</string>
+		<string>_http._tcp</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

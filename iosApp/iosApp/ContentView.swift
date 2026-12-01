@@ -15,6 +15,7 @@ private enum NuvioComposeHost {
     static let registerPlayerBridge: Void = {
         NuvioPlayerRegistration.register()
         AudioSyncNativeRegistration.register()
+        BestCineLanDiscoveryBridge.register()
     }()
 
     static func wrap(
@@ -294,6 +295,7 @@ final class TabNavigationCoordinator: ObservableObject {
 @available(iOS 16.0, *)
 enum NuvioAppTab: String, CaseIterable, Hashable {
     case home = "Home"
+    case tv = "TV"
     case search = "Search"
     case library = "Library"
     case settings = "Settings"
@@ -305,6 +307,7 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
     static func from(kotlinName: String?) -> NuvioAppTab? {
         switch kotlinName?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "home": return .home
+        case "tv", "livetv", "bestcinetv": return .tv
         case "search": return .search
         case "library": return .library
         case "settings", "profile": return .settings
@@ -315,6 +318,7 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
     var iconAssetName: String {
         switch self {
         case .home: return "NuvioTabHome"
+        case .tv: return "NuvioTabTv"
         case .search: return "NuvioTabSearch"
         case .library: return "NuvioTabLibrary"
         case .settings: return "NuvioTabProfile"
@@ -324,6 +328,7 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
     var fallbackSystemImage: String {
         switch self {
         case .home: return "house.fill"
+        case .tv: return "tv.fill"
         case .search: return "magnifyingglass"
         case .library: return "rectangle.stack.fill"
         case .settings: return "person.crop.circle.fill"
@@ -611,6 +616,7 @@ final class AppNavigationCoordinator: ObservableObject {
     @Published var isProfileSwitcherPresented = false
 
     let homeCoordinator = TabNavigationCoordinator()
+    let tvCoordinator = TabNavigationCoordinator()
     let searchCoordinator = TabNavigationCoordinator()
     let libraryCoordinator = TabNavigationCoordinator()
     let settingsCoordinator = TabNavigationCoordinator()
@@ -626,12 +632,13 @@ final class AppNavigationCoordinator: ObservableObject {
     }
 
     private var allCoordinators: [TabNavigationCoordinator] {
-        [homeCoordinator, searchCoordinator, libraryCoordinator, settingsCoordinator]
+        [homeCoordinator, tvCoordinator, searchCoordinator, libraryCoordinator, settingsCoordinator]
     }
 
     func coordinator(for tab: NuvioAppTab) -> TabNavigationCoordinator {
         switch tab {
         case .home: return homeCoordinator
+        case .tv: return tvCoordinator
         case .search: return searchCoordinator
         case .library: return libraryCoordinator
         case .settings: return settingsCoordinator
