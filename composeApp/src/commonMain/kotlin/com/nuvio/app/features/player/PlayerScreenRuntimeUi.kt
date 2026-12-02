@@ -92,7 +92,16 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     val episodeTitle = activeEpisodeTitle
     val isEpisode = seasonNumber != null && episodeNumber != null
 
-    LaunchedEffect(runtime.title, runtime.poster, seasonNumber, episodeNumber, episodeTitle, playbackSnapshot.isPlaying) {
+    LaunchedEffect(
+        runtime.title,
+        runtime.poster,
+        runtime.background,
+        runtime.episodeThumbnail,
+        seasonNumber,
+        episodeNumber,
+        episodeTitle,
+        playbackSnapshot.isPlaying,
+    ) {
         val episodeLabel = if (isEpisode) {
             val base = "S${seasonNumber}E${episodeNumber}"
             if (!episodeTitle.isNullOrBlank()) "$base - $episodeTitle" else base
@@ -104,6 +113,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                 title = runtime.title,
                 episodeLabel = episodeLabel,
                 posterUrl = runtime.poster,
+                bannerUrl = runtime.background ?: runtime.episodeThumbnail,
                 isPlaying = playbackSnapshot.isPlaying,
                 positionMs = playbackSnapshot.positionMs,
                 durationMs = playbackSnapshot.durationMs,

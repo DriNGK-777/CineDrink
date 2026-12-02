@@ -24,6 +24,7 @@ import com.nuvio.app.features.home.HomeCatalogSettingsRepository
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.filterReleasedItems
+import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import kotlinx.coroutines.CancellationException
@@ -31,12 +32,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
@@ -74,6 +82,9 @@ object SearchRepository {
     private var lastRequestKey: String? = null
     private var discoverSources: List<DiscoverCatalogOption> = emptyList()
     private var lastDiscoverRequestKey: DiscoverRequestKey? = null
+    private val localCatalogCache = mutableMapOf<String, CachedLocalCatalogPage>()
+    private val localCatalogCacheMutex = Mutex()
+    private val localCatalogFetchLimiter = Semaphore(6)
 
     fun search(
         query: String,
@@ -110,7 +121,11 @@ object SearchRepository {
             addons = activeAddons,
             query = normalizedQuery,
         )
-        if (requests.isEmpty() && serverSearches.isEmpty()) {
+        val localRequests = buildLocalSearchRequests(
+            addons = activeAddons,
+            query = normalizedQuery,
+        )
+        if (requests.isEmpty() && localRequests.isEmpty() && serverSearches.isEmpty()) {
             activeJob?.cancel()
             lastRequestKey = null
             _uiState.value = SearchUiState(
@@ -132,6 +147,10 @@ object SearchRepository {
                     "${request.addon.manifestUrl}:${request.type}:${request.catalogId}"
                 },
             )
+            localRequests.forEach { request ->
+                append("|local:${request.addon.manifestUrl}:${request.query.lowercase()}:")
+                append(request.catalogs.joinToString(",") { catalog -> "${catalog.type}:${catalog.id}" })
+            }
             serverSearches.forEach { ref ->
                 append("|server:${ref.connection.id}:${ref.kind.contentType}:")
                 append(ref.connection.selectedLibraries(ref.kind).joinToString(",") { it.id })
@@ -139,6 +158,7 @@ object SearchRepository {
         }
         val loaders: List<suspend () -> HomeCatalogSection> =
             requests.map { request -> suspend { request.toSection(forceRefresh = forceRefresh) } } +
+                localRequests.map { request -> suspend { request.toSection(forceRefresh = forceRefresh) } } +
                 serverSearches.map { ref ->
                     suspend {
                         ServerCatalog.searchSection(ref, normalizedQuery).also { section ->
@@ -451,6 +471,26 @@ object SearchRepository {
                 }
         }
 
+    private fun buildLocalSearchRequests(
+        addons: List<ManagedAddon>,
+        query: String,
+    ): List<LocalSearchRequest> =
+        addons.mapNotNull { addon ->
+            val manifest = addon.manifest ?: return@mapNotNull null
+            // Addons that expose a real search catalog keep using the server-side search.
+            if (manifest.catalogs.any { catalog -> catalog.supportsSearch() }) return@mapNotNull null
+            val catalogs = manifest.catalogs.filter { catalog ->
+                catalog.extra.none { property -> property.isRequired }
+            }
+            catalogs.takeIf { it.isNotEmpty() }?.let { fallbackCatalogs ->
+                LocalSearchRequest(
+                    addon = addon,
+                    catalogs = fallbackCatalogs,
+                    query = query,
+                )
+            }
+        }
+
     private fun buildDiscoverSources(addons: List<ManagedAddon>): List<DiscoverCatalogOption> =
         addons.mapNotNull { addon ->
             val manifest = addon.manifest ?: return@mapNotNull null
@@ -507,6 +547,102 @@ object SearchRepository {
             availableItemCount = page.rawItemCount,
             hasMore = supportsPagination && page.nextSkip != null,
         )
+    }
+
+    private suspend fun LocalSearchRequest.toSection(forceRefresh: Boolean): HomeCatalogSection {
+        val manifest = requireNotNull(addon.manifest)
+        val pages = coroutineScope {
+            catalogs.map { catalog ->
+                async {
+                    try {
+                        Result.success(
+                            catalog to loadLocalCatalogPage(
+                                manifestUrl = manifest.transportUrl,
+                                catalog = catalog,
+                                forceRefresh = forceRefresh,
+                            ),
+                        )
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        Result.failure(error)
+                    }
+                }
+            }.awaitAll()
+        }
+        val loaded = pages.mapNotNull { result -> result.getOrNull() }
+        if (loaded.isEmpty()) {
+            val failure = pages.firstNotNullOfOrNull { result -> result.exceptionOrNull() }
+            if (failure != null) throw failure
+            error(getString(Res.string.catalog_load_failed))
+        }
+
+        val foldedQuery = query.searchFold()
+        val matched = loaded
+            .flatMap { (_, page) -> page.items }
+            .filter { item -> item.name.searchFold().contains(foldedQuery) }
+            .sortedWith(
+                compareBy<MetaPreview> { item ->
+                    if (item.name.searchFold().startsWith(foldedQuery)) 0 else 1
+                }.thenByDescending { item -> item.popularity ?: 0.0 },
+            )
+            .distinctBy { item -> item.stableKey() }
+        require(matched.isNotEmpty()) {
+            getString(Res.string.search_error_no_results_for_catalog, addon.displayTitle)
+        }
+
+        val posterPattern = com.nuvio.app.core.poster.CustomPosterUrlRepository.let {
+            it.ensureLoaded()
+            it.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.SEARCH)
+        }
+        val items = matched.withCustomPosterUrls(posterPattern)
+        val primaryCatalog = loaded.first().first
+        return HomeCatalogSection(
+            key = "${manifest.id}:localsearch:$foldedQuery",
+            title = getString(
+                Res.string.discover_catalog_context,
+                addon.displayTitle,
+                getString(Res.string.compose_nav_search),
+            ),
+            subtitle = addon.displayTitle,
+            addonName = addon.displayTitle,
+            target = CatalogTarget.Addon(
+                manifestUrl = manifest.transportUrl,
+                contentType = primaryCatalog.type,
+                catalogId = primaryCatalog.id,
+                supportsPagination = false,
+            ),
+            items = items,
+            availableItemCount = items.size,
+            hasMore = false,
+        )
+    }
+
+    private suspend fun loadLocalCatalogPage(
+        manifestUrl: String,
+        catalog: AddonCatalog,
+        forceRefresh: Boolean,
+    ): CatalogPage {
+        val key = "$manifestUrl|${catalog.type}|${catalog.id}"
+        val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
+        if (!forceRefresh) {
+            localCatalogCacheMutex.withLock { localCatalogCache[key] }
+                ?.takeIf { cached -> now - cached.fetchedAtMs <= LocalSearchCacheTtlMs }
+                ?.let { cached -> return cached.page }
+        }
+
+        val page = localCatalogFetchLimiter.withPermit {
+            fetchCatalogPage(
+                manifestUrl = manifestUrl,
+                type = catalog.type,
+                catalogId = catalog.id,
+                forceRefresh = forceRefresh,
+            )
+        }
+        localCatalogCacheMutex.withLock {
+            localCatalogCache[key] = CachedLocalCatalogPage(page = page, fetchedAtMs = now)
+        }
+        return page
     }
 
     private fun loadDiscoverFeed(
@@ -655,6 +791,38 @@ private data class SearchCatalogRequest(
     val query: String,
     val supportsPagination: Boolean,
 )
+
+private data class LocalSearchRequest(
+    val addon: ManagedAddon,
+    val catalogs: List<AddonCatalog>,
+    val query: String,
+)
+
+private data class CachedLocalCatalogPage(
+    val page: CatalogPage,
+    val fetchedAtMs: Long,
+)
+
+private const val LocalSearchCacheTtlMs = 10 * 60_000L
+
+// Folds accents so "serie" also matches "Série" in the local catalog fallback.
+private fun String.searchFold(): String = buildString(this@searchFold.length) {
+    this@searchFold.lowercase().forEach { char ->
+        append(
+            when (char) {
+                'á', 'à', 'â', 'ã', 'ä', 'å' -> 'a'
+                'é', 'è', 'ê', 'ë' -> 'e'
+                'í', 'ì', 'î', 'ï' -> 'i'
+                'ó', 'ò', 'ô', 'õ', 'ö' -> 'o'
+                'ú', 'ù', 'û', 'ü' -> 'u'
+                'ç' -> 'c'
+                'ñ' -> 'n'
+                'ý', 'ÿ' -> 'y'
+                else -> char
+            },
+        )
+    }
+}
 
 private fun AddonCatalog.supportsSearch(): Boolean =
     extra.any { property -> property.name == "search" } &&

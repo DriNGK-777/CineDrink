@@ -91,10 +91,23 @@ internal object DiscordPresenceManager {
     }
 }
 
-// Shown when nothing has been published yet, so the profile still reads "Watching Nuvio".
+// The Discord application registered to the current client id is still named "Nuvio", so the
+// brand is carried by these hosted images and by the custom activity name.
+internal const val CineDrinkLogoUrl =
+    "https://raw.githubusercontent.com/DriNGK-777/CineDrink/main/brand/discord-logo.png"
+private const val CineDrinkName = "CineDrink"
+
+private val BrandActivityAssets = DiscordActivityAssets(
+    largeImage = CineDrinkLogoUrl,
+    largeText = CineDrinkName,
+)
+
+// Shown when nothing has been published yet, so the profile still reads "Watching CineDrink".
 private val IdleActivity = DiscordActivity(
     type = WatchingActivityType,
-    details = "Browsing Nuvio",
+    name = CineDrinkName,
+    details = "Browsing CineDrink",
+    assets = BrandActivityAssets,
 )
 
 private fun String.toDiscordEpisodeLabel(): String {
@@ -143,11 +156,25 @@ internal suspend fun DiscordIpcClient.publishActivity(activity: DiscordActivity)
 }
 
 internal fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) {
-    is PresenceSnapshot.Tab -> DiscordActivity(type = WatchingActivityType, details = "Browsing ${tab.name}")
-    is PresenceSnapshot.Details -> DiscordActivity(type = WatchingActivityType, details = "Viewing $title".toDiscordActivityText())
+    is PresenceSnapshot.Tab -> DiscordActivity(
+        type = WatchingActivityType,
+        name = CineDrinkName,
+        details = "Browsing ${tab.name}",
+        assets = BrandActivityAssets,
+    )
+
+    is PresenceSnapshot.Details -> DiscordActivity(
+        type = WatchingActivityType,
+        name = CineDrinkName,
+        details = "Viewing $title".toDiscordActivityText(),
+        assets = BrandActivityAssets,
+    )
+
     is PresenceSnapshot.Player -> {
         val episode = episodeLabel?.toDiscordEpisodeLabel()
         val displayTitle = title.toDiscordActivityText()
+        // Prefer the landscape backdrop so each title gets its own banner; fall back to the poster.
+        val artwork = bannerUrl.toDiscordActivityImage() ?: posterUrl.toDiscordActivityImage()
         // Discord expects Unix timestamps in seconds, not milliseconds.
         val startSecs = (System.currentTimeMillis() - positionMs) / 1_000L
         DiscordActivity(
@@ -170,7 +197,16 @@ internal fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this)
             } else {
                 null
             },
-            assets = posterUrl.toDiscordActivityImage()?.let { DiscordActivityAssets(largeImage = it, largeText = displayTitle) },
+            assets = if (artwork != null) {
+                DiscordActivityAssets(
+                    largeImage = artwork,
+                    largeText = displayTitle,
+                    smallImage = CineDrinkLogoUrl,
+                    smallText = CineDrinkName,
+                )
+            } else {
+                BrandActivityAssets.copy(largeText = displayTitle)
+            },
         )
     }
 }

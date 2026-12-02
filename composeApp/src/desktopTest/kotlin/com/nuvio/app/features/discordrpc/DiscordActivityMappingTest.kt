@@ -48,8 +48,27 @@ class DiscordActivityMappingTest {
         ).toDiscordActivity()
         assertEquals(128, activity.details?.length)
         assertTrue((activity.state?.length ?: 0) <= 128)
-        assertNull(activity.assets)
+        val assets = assertNotNull(activity.assets)
+        assertTrue(assets.largeImage?.endsWith("discord-logo.png") == true)
         assertNotNull(activity.timestamps)
+    }
+
+    @Test
+    fun playerBannerBecomesTheDiscordLargeImage() {
+        val activity = PresenceSnapshot.Player(
+            title = "Dune",
+            episodeLabel = "S1E2 - Two Wolves",
+            posterUrl = "https://img.example/dune-poster.jpg",
+            bannerUrl = "https://img.example/dune-banner.jpg",
+            isPlaying = true,
+            positionMs = 0L,
+            durationMs = 60_000L,
+        ).toDiscordActivity()
+
+        val assets = assertNotNull(activity.assets)
+        assertEquals("https://img.example/dune-banner.jpg", assets.largeImage)
+        assertEquals(CineDrinkLogoUrl, assets.smallImage)
+        assertEquals("CineDrink", assets.smallText)
     }
 
     @Test

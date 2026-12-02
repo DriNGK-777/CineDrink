@@ -26,5 +26,6 @@ internal sealed interface PresenceSnapshot {
         val isPlaying: Boolean,
         val positionMs: Long,
         val durationMs: Long,
+        val bannerUrl: String? = null,
     ) : PresenceSnapshot
 }
