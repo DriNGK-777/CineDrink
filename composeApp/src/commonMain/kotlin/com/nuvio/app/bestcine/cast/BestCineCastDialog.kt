@@ -209,7 +209,7 @@ fun BestCineCastDialog(
                                         castState.isScanning -> "Buscando Smart TVs no Wi-Fi..."
                                         castState.devices.size == 1 -> "1 Smart TV pronta na rede"
                                         castState.devices.size > 1 -> "${castState.devices.size} Smart TVs prontas na rede"
-                                        else -> "DLNA • Rede Wi-Fi local"
+                                        else -> BestCineCastPlatform.networkDiagnostic?.let { "DLNA - $it" } ?: "DLNA - Rede Wi-Fi local"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color(0xFF94A3B8),
