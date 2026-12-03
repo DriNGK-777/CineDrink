@@ -248,7 +248,7 @@ object BestCineCastController {
                 }
 
                 // Sempre tenta proxy local primeiro (resolve DoH, TLS 1.3 para TVs antigas, headers e HLS->TS)
-                pendingCastTitle = media.title.ifBlank { "CineDrink" }
+                pendingCastTitle = media.title.ifBlank { "KaosCine" }
                 pendingCastDeviceName = device.friendlyName
                 val proxiedUrl = BestCineCastPlatform.startLocalStreamProxy(
                     sourceUrl = media.url,
@@ -325,7 +325,7 @@ object BestCineCastController {
                     val proxyDiag = BestCineCastPlatform.lastLocalProxyDiagnostic()
                     val extra = when {
                         proxyBlockedByFirewall ->
-                            " A TV não conseguiu acessar o proxy local ($playbackUrl). Libere o CineDrink no Firewall do Windows (Rede Privada)."
+                            " A TV não conseguiu acessar o proxy local ($playbackUrl). Libere o KaosCine no Firewall do Windows (Rede Privada)."
                         !proxyDiag.isNullOrBlank() ->
                             " Detalhe do proxy: $proxyDiag."
                         else -> ""
@@ -380,7 +380,7 @@ object BestCineCastController {
                     val proxyDiag = BestCineCastPlatform.lastLocalProxyDiagnostic()
                     val extra = when {
                         usingProxy && !BestCineCastPlatform.hasLocalProxyReceivedRequest() ->
-                            " A TV não conseguiu alcançar o proxy local deste PC ($playbackUrl) — libere o CineDrink no Firewall do Windows (Rede Privada)."
+                            " A TV não conseguiu alcançar o proxy local deste PC ($playbackUrl) — libere o KaosCine no Firewall do Windows (Rede Privada)."
                         !proxyDiag.isNullOrBlank() ->
                             " Detalhe do proxy: $proxyDiag."
                         else -> ""
@@ -833,7 +833,7 @@ object BestCineCastController {
         mimeType: String,
         isLive: Boolean,
     ): String {
-        val safeTitle = escapeXml(title.ifBlank { "CineDrink" })
+        val safeTitle = escapeXml(title.ifBlank { "KaosCine" })
         val safeUri = escapeXml(uri)
         val op = if (isLive) "00" else "01"
         val protocolInfo = "http-get:*:$mimeType:DLNA.ORG_OP=$op;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"

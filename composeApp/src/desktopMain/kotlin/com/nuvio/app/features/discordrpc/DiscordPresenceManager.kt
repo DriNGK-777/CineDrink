@@ -93,20 +93,20 @@ internal object DiscordPresenceManager {
 
 // The Discord application registered to the current client id is still named "Nuvio", so the
 // brand is carried by these hosted images and by the custom activity name.
-internal const val CineDrinkLogoUrl =
-    "https://raw.githubusercontent.com/DriNGK-777/CineDrink/main/brand/discord-logo.png"
-private const val CineDrinkName = "CineDrink"
+internal const val KaosCineLogoUrl =
+    "https://raw.githubusercontent.com/DriNGK-777/KaosCine/main/brand/discord-logo.png"
+private const val KaosCineName = "KaosCine"
 
 private val BrandActivityAssets = DiscordActivityAssets(
-    largeImage = CineDrinkLogoUrl,
-    largeText = CineDrinkName,
+    largeImage = KaosCineLogoUrl,
+    largeText = KaosCineName,
 )
 
-// Shown when nothing has been published yet, so the profile still reads "Watching CineDrink".
+// Shown when nothing has been published yet, so the profile still reads "Watching KaosCine".
 private val IdleActivity = DiscordActivity(
     type = WatchingActivityType,
-    name = CineDrinkName,
-    details = "Browsing CineDrink",
+    name = KaosCineName,
+    details = "Browsing KaosCine",
     assets = BrandActivityAssets,
 )
 
@@ -158,14 +158,14 @@ internal suspend fun DiscordIpcClient.publishActivity(activity: DiscordActivity)
 internal fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) {
     is PresenceSnapshot.Tab -> DiscordActivity(
         type = WatchingActivityType,
-        name = CineDrinkName,
+        name = KaosCineName,
         details = "Browsing ${tab.name}",
         assets = BrandActivityAssets,
     )
 
     is PresenceSnapshot.Details -> DiscordActivity(
         type = WatchingActivityType,
-        name = CineDrinkName,
+        name = KaosCineName,
         details = "Viewing $title".toDiscordActivityText(),
         assets = BrandActivityAssets,
     )
@@ -201,8 +201,8 @@ internal fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this)
                 DiscordActivityAssets(
                     largeImage = artwork,
                     largeText = displayTitle,
-                    smallImage = CineDrinkLogoUrl,
-                    smallText = CineDrinkName,
+                    smallImage = KaosCineLogoUrl,
+                    smallText = KaosCineName,
                 )
             } else {
                 BrandActivityAssets.copy(largeText = displayTitle)

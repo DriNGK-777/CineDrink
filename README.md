@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="brand/banner.jpg" alt="CineDrink" width="100%">
+  <img src="brand/banner.jpg" alt="KaosCine" width="100%">
 </p>
 
-<h1 align="center">CineDrink</h1>
+<h1 align="center">KaosCine</h1>
 
 <p align="center">
   Filmes, séries e TV ao vivo no PC e no iPhone.<br>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DriNGK-777/CineDrink/releases/latest">Baixar</a> ·
+  <a href="https://github.com/DriNGK-777/KaosCine/releases/latest">Baixar</a> ·
   <a href="#windows">Windows</a> ·
   <a href="#iphone">iPhone</a> ·
   <a href="#addons">Addons</a> ·
@@ -26,25 +26,25 @@
 - **Mini-player** inline: o canal abre em miniatura e você troca de canal sem sair da tela.
 - **Transmitir para TV** por DLNA na mesma rede Wi-Fi.
 - Perfis, biblioteca, continuar assistindo, downloads e legendas.
-- Tema escuro com destaque vermelho CineDrink.
+- Tema escuro com destaque vermelho KaosCine.
 - Interface em português do Brasil, com vários idiomas extras.
 
 ## Windows
 
 Requisitos: Windows 10 ou 11, 64 bits.
 
-1. Baixe o `.msi` mais recente em [Releases](https://github.com/DriNGK-777/CineDrink/releases/latest).
+1. Baixe o `.msi` mais recente em [Releases](https://github.com/DriNGK-777/KaosCine/releases/latest).
 2. Execute o instalador. O Windows pode mostrar "Aplicativo não reconhecido" por não haver assinatura digital.
    Clique em **Mais informações** e depois em **Executar assim mesmo**.
-3. Abra o CineDrink, instale seus addons e comece a usar.
+3. Abra o KaosCine, instale seus addons e comece a usar.
 
-Também existe a versão **portable** em `.zip`: extraia e rode `CineDrink.exe` sem instalar.
+Também existe a versão **portable** em `.zip`: extraia e rode `KaosCine.exe` sem instalar.
 
 ## iPhone
 
-O app iOS é distribuído como IPA **sem assinatura**. Você assina com seu Apple ID grátis.
+O app iOS ainda usa a identidade CineDrink nesta fase. O IPA **sem assinatura** da versão `v0.1.43-alpha` continua disponível. Você assina com seu Apple ID grátis.
 
-1. Baixe o `.ipa` em Releases.
+1. Baixe o `.ipa` em [Releases](https://github.com/DriNGK-777/KaosCine/releases/tag/v0.1.43-alpha).
 2. Instale com Sideloadly, AltStore ou SideStore.
 3. Aceite a permissão de **Rede Local** no primeiro uso. Sem ela a busca de TV não funciona.
 4. Em Ajustes > Geral > VPN e Gerenciamento de Dispositivos, confie no desenvolvedor.
@@ -53,7 +53,7 @@ Limite da conta grátis da Apple: o app precisa ser reassinado a cada 7 dias. O 
 
 ## Addons
 
-O CineDrink não inclui addons pagos e não fornece conteúdo. Você adiciona as URLs de addons que já usa, do mesmo jeito que no Nuvio ou no Stremio.
+O KaosCine não inclui addons pagos e não fornece conteúdo. Você adiciona as URLs de addons que já usa, do mesmo jeito que no Nuvio ou no Stremio.
 
 - A aba TV só mostra canais se houver um addon com catálogo de TV instalado.
 - Addons de terceiros são de responsabilidade dos autores.
@@ -87,4 +87,4 @@ scripts/           scripts de build e empacotamento
 
 GPL-3.0. Veja [LICENSE](LICENSE).
 
-Este projeto é um fork não oficial do Nuvio Desktop. Todo o crédito pela base original vai para os autores do Nuvio. CineDrink não é afiliado ao Nuvio, Stremio ou a qualquer provedor de conteúdo.
+Este projeto é um fork não oficial do Nuvio Desktop. Todo o crédito pela base original vai para os autores do Nuvio. KaosCine não é afiliado ao Nuvio, Stremio ou a qualquer provedor de conteúdo.

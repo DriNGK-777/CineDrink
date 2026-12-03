@@ -3,7 +3,7 @@ package com.nuvio.app.bestcine
 import com.nuvio.app.bestcine.tv.BestCineTvChannel
 
 /**
- * Controle parental simplificado para a aba de TV ao vivo do CineDrink.
+ * Controle parental simplificado para a aba de TV ao vivo do KaosCine.
  * O BestCine original usa perfis e PINs próprios; aqui os canais ficam sempre liberados.
  */
 internal object BestCineParentalControl {

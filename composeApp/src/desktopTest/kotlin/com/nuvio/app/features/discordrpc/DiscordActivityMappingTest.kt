@@ -67,8 +67,8 @@ class DiscordActivityMappingTest {
 
         val assets = assertNotNull(activity.assets)
         assertEquals("https://img.example/dune-banner.jpg", assets.largeImage)
-        assertEquals(CineDrinkLogoUrl, assets.smallImage)
-        assertEquals("CineDrink", assets.smallText)
+        assertEquals(KaosCineLogoUrl, assets.smallImage)
+        assertEquals("KaosCine", assets.smallText)
     }
 
     @Test

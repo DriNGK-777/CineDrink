@@ -135,7 +135,7 @@ fun main(args: Array<String>) {
 
         SwingWindow(
             onCloseRequest = closeApplication,
-            title = if (smokePlayerUrl == null) "CineDrink" else "CineDrink Player Smoke",
+            title = if (smokePlayerUrl == null) "KaosCine" else "KaosCine Player Smoke",
             state = windowState,
             icon = painterResource(appIconState.selected.transparentPreviewResource),
             init = ::configureMacosWindowBeforePeer,

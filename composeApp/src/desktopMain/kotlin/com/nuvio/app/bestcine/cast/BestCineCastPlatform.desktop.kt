@@ -63,7 +63,7 @@ internal actual fun BestCineCastModalContainer(
     DialogWindow(
         onCloseRequest = onDismissRequest,
         state = dialogState,
-        title = "Transmitir para TV — CineDrink",
+        title = "Transmitir para TV — KaosCine",
         undecorated = true,
         transparent = true,
         resizable = false,
