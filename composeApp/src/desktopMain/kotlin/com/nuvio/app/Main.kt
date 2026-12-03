@@ -151,12 +151,21 @@ fun main(args: Array<String>) {
                 (window.contentPane as? JComponent)?.isOpaque = true
             }
             LaunchedEffect(window, appIconState.selected) {
-                val backgroundSuffix = "-transparent"
-                val iconPath = "icons/app-icon-${appIconState.selected.key}$backgroundSuffix.png"
-                Thread.currentThread().contextClassLoader.getResourceAsStream(iconPath)?.use { stream ->
-                    ImageIO.read(stream)?.let { image ->
-                        window.iconImages = listOf(image)
-                    }
+                val iconBase = "icons/app-icon-${appIconState.selected.key}-transparent"
+                val classLoader = Thread.currentThread().contextClassLoader
+                // Large frames keep the detailed emblem; small frames use the simplified
+                // KC glyph so the icon stays legible in the title bar and taskbar.
+                val iconPaths = listOf(
+                    "$iconBase.png",
+                    "$iconBase-64.png",
+                    "$iconBase-32.png",
+                    "$iconBase-16.png",
+                )
+                val images = iconPaths.mapNotNull { iconPath ->
+                    classLoader.getResourceAsStream(iconPath)?.use { stream -> ImageIO.read(stream) }
+                }
+                if (images.isNotEmpty()) {
+                    window.iconImages = images
                 }
             }
 

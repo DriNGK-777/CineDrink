@@ -49,7 +49,7 @@ class DiscordActivityMappingTest {
         assertEquals(128, activity.details?.length)
         assertTrue((activity.state?.length ?: 0) <= 128)
         val assets = assertNotNull(activity.assets)
-        assertTrue(assets.largeImage?.endsWith("discord-logo.png") == true)
+        assertTrue(assets.largeImage?.endsWith("discord-logo-kc.png") == true)
         assertNotNull(activity.timestamps)
     }
 

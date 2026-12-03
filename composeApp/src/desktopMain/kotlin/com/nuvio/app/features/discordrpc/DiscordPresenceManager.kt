@@ -94,7 +94,7 @@ internal object DiscordPresenceManager {
 // The Discord application registered to the current client id is still named "Nuvio", so the
 // brand is carried by these hosted images and by the custom activity name.
 internal const val KaosCineLogoUrl =
-    "https://raw.githubusercontent.com/DriNGK-777/KaosCine/main/brand/discord-logo.png"
+    "https://raw.githubusercontent.com/DriNGK-777/KaosCine/main/brand/discord-logo-kc.png"
 private const val KaosCineName = "KaosCine"
 
 private val BrandActivityAssets = DiscordActivityAssets(
